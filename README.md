@@ -4,7 +4,7 @@
 
 A very simple graphical interface for FFmpeg with support for AV1, H265 and H264 encoding using CUDA hardware acceleration.
 
-![FFmpeg GUI Screenshot](https://github.com/user-attachments/assets/99f838d6-08bf-4cdd-b23f-6d8f2aef75c1)
+<img width="451" height="469" alt="image" src="https://github.com/user-attachments/assets/3169effc-da43-4211-afbf-95a4092ac694" />
 
 [![Latest Downloads](https://img.shields.io/github/downloads/gulp79/ffmpeg-gui/latest/total)](https://github.com/gulp79/ffmpeg-gui/releases) [![GitHub release](https://img.shields.io/github/v/release/gulp79/ffmpeg-gui?include_prereleases)](https://github.com/gulp79/ffmpeg-gui/releases/latest)
 
