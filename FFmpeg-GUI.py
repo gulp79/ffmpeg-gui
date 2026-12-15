@@ -17,20 +17,49 @@ import presets_manager
 import command_builder
 
 # -----------------------------------------------------------------------------
-# PALETTE COLORI STILE MODERNO
+# PALETTE COLORI E COSTANTI DI STILE "AURORA GLASS"
 # -----------------------------------------------------------------------------
 COLOR_PALETTE = {
-    "app_bg": "#212121",
-    "frame_bg": "#2B2B2B",
-    "textbox_bg": "#1b1b1b",
-    "accent_green": "#6BFF00",
-    "accent_green_hover": "#A8E618",
-    "secondary_button": "#555555",
-    "secondary_button_hover": "#666666",
-    "stop_button": "#880000",
-    "stop_button_hover": "#D32F2F",
-    "text": "#ffffff",
-    "text_dark": "#000000"
+    "app_bg": "#0D0820",
+    "frame_bg": "#1A1236",          # pannelli "vetro"
+    "frame_border": "#3B3160",
+    "textbox_bg": "#0E0922",
+    "accent_green": "#8B7BFF",      # nome chiave mantenuto per compatibilità; valore viola Aurora Glass
+    "accent_green_hover": "#A89CFF",
+    "accent_2": "#35D3EE",          # ciano, per piccoli dettagli
+    "secondary_button": "#2A2150",
+    "secondary_button_hover": "#382D68",
+    "stop_button": "#D9304F",
+    "stop_button_hover": "#FF5D7A",
+    "text": "#ECE9FF",
+    "text_muted": "#AAA3D4",
+    "text_dark": "#0A0618",
+    "disabled_fg": "#4A4270",
+}
+
+STYLE_RADII = {
+    "panel": 18,
+    "control": 12,
+    "segmented": 16,
+    "pill_large": 20,
+    "pill_medium": 18,
+    "pill_small": 15,
+    "progress": 10,
+}
+
+STYLE_FONTS = {
+    "panel_title": ("Segoe UI", 14, "bold"),
+    "field_label": ("Segoe UI", 12),
+    "value_badge": ("Segoe UI", 14, "bold"),
+    "button_primary": ("Segoe UI", 13, "bold"),
+    "button_secondary": ("Segoe UI", 13, "bold"),
+    "button_small": ("Segoe UI", 12, "bold"),
+    "segmented": ("Segoe UI", 13, "bold"),
+    "control": ("Segoe UI", 12),
+    "textbox_files": ("Segoe UI", 13),
+    "textbox_mono_preview": ("Cascadia Mono", 11),
+    "textbox_mono_console": ("Cascadia Mono", 10),
+    "status": ("Segoe UI", 12),
 }
 
 # -----------------------------------------------------------------------------
@@ -44,6 +73,7 @@ class AppWindow(ctk.CTkToplevel):
         # --- IMPOSTAZIONI FINESTRA (spostate qui) ---
         self.title("FFmpeg GUI")
         self.geometry("900x900")
+        self.configure(fg_color=COLOR_PALETTE["app_bg"])
         
         # Configura il layout della griglia direttamente sulla finestra
         self.grid_columnconfigure(0, weight=1)
@@ -87,127 +117,525 @@ class AppWindow(ctk.CTkToplevel):
         self.anim_custom_width_var.trace_add("write", lambda *args: self.update_command_preview())
 
         # --- Frame Input File ---
-        input_frame = ctk.CTkFrame(self, fg_color=COLOR_PALETTE["frame_bg"])
-        input_frame.grid(row=0, column=0, padx=20, pady=(20,10), sticky="nsew")
+        input_frame = ctk.CTkFrame(
+            self,
+            fg_color=COLOR_PALETTE["frame_bg"],
+            corner_radius=STYLE_RADII["panel"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        input_frame.grid(row=0, column=0, padx=22, pady=(20, 12), sticky="nsew")
         input_frame.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(input_frame, text="File da Processare:", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, columnspan=2, padx=10, pady=(5,0), sticky="w")
-        self.file_list_box = ctk.CTkTextbox(input_frame, height=150, font=("Segoe UI", 13), fg_color=COLOR_PALETTE["textbox_bg"], text_color=COLOR_PALETTE["text"], border_width=0)
-        self.file_list_box.grid(row=1, column=0, columnspan=2, padx=10, pady=5, sticky="nsew")
+        ctk.CTkLabel(
+            input_frame,
+            text="File da Processare:",
+            font=STYLE_FONTS["panel_title"],
+            text_color=COLOR_PALETTE["text"],
+        ).grid(row=0, column=0, columnspan=2, padx=14, pady=(12, 4), sticky="w")
+        self.file_list_box = ctk.CTkTextbox(
+            input_frame,
+            height=150,
+            font=STYLE_FONTS["textbox_files"],
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        self.file_list_box.grid(row=1, column=0, columnspan=2, padx=14, pady=6, sticky="nsew")
         self.file_list_box.drop_target_register(DND_FILES)
         self.file_list_box.dnd_bind('<<Drop>>', self.handle_drop)
         
         button_frame = ctk.CTkFrame(input_frame, fg_color="transparent")
-        button_frame.grid(row=2, column=0, columnspan=2, padx=10, pady=5, sticky="ew")
+        button_frame.grid(row=2, column=0, columnspan=2, padx=14, pady=(6, 12), sticky="ew")
         button_frame.grid_columnconfigure((0,1), weight=1)
         
-        self.browse_button = ctk.CTkButton(button_frame, text="Aggiungi File", command=self.browse_files, fg_color=COLOR_PALETTE["accent_green"], hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.browse_button.grid(row=0, column=0, padx=(0,5), sticky="ew")
-        self.clear_button = ctk.CTkButton(button_frame, text="Pulisci Lista", command=self.clear_file_list, fg_color=COLOR_PALETTE["secondary_button"], hover_color=COLOR_PALETTE["secondary_button_hover"])
-        self.clear_button.grid(row=0, column=1, padx=(5,0), sticky="ew")
+        self.browse_button = ctk.CTkButton(
+            button_frame,
+            text="Aggiungi File",
+            command=self.browse_files,
+            height=36,
+            corner_radius=STYLE_RADII["pill_medium"],
+            fg_color=COLOR_PALETTE["accent_green"],
+            hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text_dark"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            font=STYLE_FONTS["button_secondary"],
+        )
+        self.browse_button.grid(row=0, column=0, padx=(0, 6), sticky="ew")
+        self.clear_button = ctk.CTkButton(
+            button_frame,
+            text="Pulisci Lista",
+            command=self.clear_file_list,
+            height=36,
+            corner_radius=STYLE_RADII["pill_medium"],
+            fg_color=COLOR_PALETTE["secondary_button"],
+            hover_color=COLOR_PALETTE["secondary_button_hover"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            font=STYLE_FONTS["button_secondary"],
+        )
+        self.clear_button.grid(row=0, column=1, padx=(6, 0), sticky="ew")
         
         # --- Commutatore Modalità (Row 1) ---
-        self.mode_selector = ctk.CTkSegmentedButton(self, values=["Video", "Animazioni"], variable=self.mode_var, command=self.on_mode_change, fg_color=COLOR_PALETTE["frame_bg"], selected_color=COLOR_PALETTE["accent_green"], selected_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text"], text_color_disabled=COLOR_PALETTE["secondary_button"])
-        self.mode_selector.grid(row=1, column=0, padx=20, pady=(10, 0), sticky="ew")
+        self.mode_selector = ctk.CTkSegmentedButton(
+            self,
+            values=["Video", "Animazioni"],
+            variable=self.mode_var,
+            command=self.on_mode_change,
+            height=36,
+            corner_radius=STYLE_RADII["segmented"],
+            border_width=2,
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            selected_color=COLOR_PALETTE["accent_green"],
+            selected_hover_color=COLOR_PALETTE["accent_green_hover"],
+            unselected_color=COLOR_PALETTE["textbox_bg"],
+            unselected_hover_color=COLOR_PALETTE["secondary_button"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            font=STYLE_FONTS["segmented"],
+        )
+        self.mode_selector.grid(row=1, column=0, padx=22, pady=(8, 2), sticky="ew")
 
         # --- Frame Opzioni Video (Row 2, Visibile di Default) ---
-        self.video_options_frame = ctk.CTkFrame(self, fg_color=COLOR_PALETTE["frame_bg"])
+        self.video_options_frame = ctk.CTkFrame(
+            self,
+            fg_color=COLOR_PALETTE["frame_bg"],
+            corner_radius=STYLE_RADII["panel"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
         self.video_options_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
         
         video_preset_names = [p["name"] for p in self.presets_data.get("video_presets", [])]
         if video_preset_names:
             self.codec_var.set(video_preset_names[0])
             
-        ctk.CTkLabel(self.video_options_frame, text="Codec Video:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, padx=20, pady=(10,0), sticky="ew")
-        self.codec_menu = ctk.CTkOptionMenu(self.video_options_frame, values=video_preset_names, variable=self.codec_var, command=lambda _: self.update_video_ui_from_preset(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.codec_menu.grid(row=1, column=0, padx=20, pady=(5,10), sticky="ew")
+        ctk.CTkLabel(
+            self.video_options_frame,
+            text="Codec Video:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=0, padx=20, pady=(12, 0), sticky="ew")
+        self.codec_menu = ctk.CTkOptionMenu(
+            self.video_options_frame,
+            values=video_preset_names,
+            variable=self.codec_var,
+            command=lambda _: self.update_video_ui_from_preset(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
+        self.codec_menu.grid(row=1, column=0, padx=20, pady=(6, 12), sticky="ew")
 
-        ctk.CTkLabel(self.video_options_frame, text="Preset Velocità:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=1, padx=20, pady=(10,0), sticky="ew")
-        self.preset_menu = ctk.CTkOptionMenu(self.video_options_frame, values=["p1", "p2", "p3", "p4", "p5", "p6", "p7"], variable=self.preset_var, command=lambda _: self.update_command_preview(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.preset_menu.grid(row=1, column=1, padx=20, pady=(5,10), sticky="ew")
+        ctk.CTkLabel(
+            self.video_options_frame,
+            text="Preset Velocità:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=1, padx=20, pady=(12, 0), sticky="ew")
+        self.preset_menu = ctk.CTkOptionMenu(
+            self.video_options_frame,
+            values=["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+            variable=self.preset_var,
+            command=lambda _: self.update_command_preview(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
+        self.preset_menu.grid(row=1, column=1, padx=20, pady=(6, 12), sticky="ew")
 
-        self.cq_title_label = ctk.CTkLabel(self.video_options_frame, text="CQ (Qualità):", anchor="w", text_color=COLOR_PALETTE["text"])
-        self.cq_title_label.grid(row=0, column=2, padx=20, pady=(10,0), sticky="ew")
-        self.cq_slider = ctk.CTkSlider(self.video_options_frame, from_=0, to=51, number_of_steps=52, command=self.update_cq_label, button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], progress_color=COLOR_PALETTE["accent_green"])
-        self.cq_slider.grid(row=1, column=2, padx=20, pady=(5,10), sticky="ew")
-        self.cq_label = ctk.CTkLabel(self.video_options_frame, text="0", font=ctk.CTkFont(size=14, weight="bold"), text_color=COLOR_PALETTE["accent_green"])
-        self.cq_label.grid(row=1, column=3, padx=10, pady=(5,10))
+        self.cq_title_label = ctk.CTkLabel(
+            self.video_options_frame,
+            text="CQ (Qualità):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        )
+        self.cq_title_label.grid(row=0, column=2, padx=20, pady=(12, 0), sticky="ew")
+        self.cq_slider = ctk.CTkSlider(
+            self.video_options_frame,
+            from_=0,
+            to=51,
+            number_of_steps=52,
+            command=self.update_cq_label,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            button_color=COLOR_PALETTE["accent_2"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            progress_color=COLOR_PALETTE["accent_green"],
+        )
+        self.cq_slider.grid(row=1, column=2, padx=20, pady=(6, 12), sticky="ew")
+        self.cq_label = ctk.CTkLabel(
+            self.video_options_frame,
+            text="0",
+            font=STYLE_FONTS["value_badge"],
+            text_color=COLOR_PALETTE["accent_2"],
+        )
+        self.cq_label.grid(row=1, column=3, padx=12, pady=(6, 12))
 
         # Scaling
-        ctk.CTkLabel(self.video_options_frame, text="Ridimensionamento:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=2, column=0, padx=20, pady=(5,0), sticky="ew")
-        self.scale_menu = ctk.CTkOptionMenu(self.video_options_frame, values=["Nessuno", "4k", "2k", "1080p", "720p", "576p", "480p"], variable=self.scale_var, command=lambda _: self.update_command_preview(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.scale_menu.grid(row=3, column=0, columnspan=2, padx=20, pady=(5,10), sticky="ew")
+        ctk.CTkLabel(
+            self.video_options_frame,
+            text="Ridimensionamento:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=2, column=0, padx=20, pady=(4, 0), sticky="ew")
+        self.scale_menu = ctk.CTkOptionMenu(
+            self.video_options_frame,
+            values=["Nessuno", "4k", "2k", "1080p", "720p", "576p", "480p"],
+            variable=self.scale_var,
+            command=lambda _: self.update_command_preview(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
+        self.scale_menu.grid(row=3, column=0, columnspan=2, padx=20, pady=(6, 14), sticky="ew")
         
-        self.video_options_frame.grid(row=2, column=0, padx=20, pady=10, sticky="nsew")
+        self.video_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
 
         # --- Frame Opzioni Animazioni (Row 2, Nascosto di Default) ---
-        self.anim_options_frame = ctk.CTkFrame(self, fg_color=COLOR_PALETTE["frame_bg"])
+        self.anim_options_frame = ctk.CTkFrame(
+            self,
+            fg_color=COLOR_PALETTE["frame_bg"],
+            corner_radius=STYLE_RADII["panel"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
         self.anim_options_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
         
         # Row 0: Labels
-        ctk.CTkLabel(self.anim_options_frame, text="Formato:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, padx=15, pady=(10,0), sticky="ew")
-        self.fps_title_label = ctk.CTkLabel(self.anim_options_frame, text=f"FPS ({int(self.anim_fps_var.get())}):", anchor="w", text_color=COLOR_PALETTE["text"])
-        self.fps_title_label.grid(row=0, column=1, padx=15, pady=(10,0), sticky="ew")
-        ctk.CTkLabel(self.anim_options_frame, text="Larghezza Max:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=2, padx=15, pady=(10,0), sticky="ew")
-        self.custom_width_title_label = ctk.CTkLabel(self.anim_options_frame, text="Larghezza Custom (px):", anchor="w", text_color=COLOR_PALETTE["text"])
+        ctk.CTkLabel(
+            self.anim_options_frame,
+            text="Formato:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=0, padx=16, pady=(12, 0), sticky="ew")
+        self.fps_title_label = ctk.CTkLabel(
+            self.anim_options_frame,
+            text=f"FPS ({int(self.anim_fps_var.get())}):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        )
+        self.fps_title_label.grid(row=0, column=1, padx=16, pady=(12, 0), sticky="ew")
+        ctk.CTkLabel(
+            self.anim_options_frame,
+            text="Larghezza Max:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=2, padx=16, pady=(12, 0), sticky="ew")
+        self.custom_width_title_label = ctk.CTkLabel(
+            self.anim_options_frame,
+            text="Larghezza Custom (px):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        )
         
         # Row 1: Menus/Sliders
-        self.anim_format_menu = ctk.CTkOptionMenu(self.anim_options_frame, values=["WebP", "AVIF", "GIF"], variable=self.anim_format_var, command=lambda _: self.update_anim_ui_from_format(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.anim_format_menu.grid(row=1, column=0, padx=15, pady=(5,10), sticky="ew")
+        self.anim_format_menu = ctk.CTkOptionMenu(
+            self.anim_options_frame,
+            values=["WebP", "AVIF", "GIF"],
+            variable=self.anim_format_var,
+            command=lambda _: self.update_anim_ui_from_format(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
+        self.anim_format_menu.grid(row=1, column=0, padx=16, pady=(6, 12), sticky="ew")
         
-        self.anim_fps_slider = ctk.CTkSlider(self.anim_options_frame, from_=1, to=60, number_of_steps=59, variable=self.anim_fps_var, command=self.update_fps_label, button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], progress_color=COLOR_PALETTE["accent_green"])
-        self.anim_fps_slider.grid(row=1, column=1, padx=15, pady=(5,10), sticky="ew")
+        self.anim_fps_slider = ctk.CTkSlider(
+            self.anim_options_frame,
+            from_=1,
+            to=60,
+            number_of_steps=59,
+            variable=self.anim_fps_var,
+            command=self.update_fps_label,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            button_color=COLOR_PALETTE["accent_2"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            progress_color=COLOR_PALETTE["accent_green"],
+        )
+        self.anim_fps_slider.grid(row=1, column=1, padx=16, pady=(6, 12), sticky="ew")
         
         width_options_list = [str(w) for w in anim_defaults.get("width_options", [1920, 1280, 720])] + ["Custom"]
-        self.anim_width_menu = ctk.CTkOptionMenu(self.anim_options_frame, values=width_options_list, variable=self.anim_width_var, command=lambda _: self.update_custom_width_visibility(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
-        self.anim_width_menu.grid(row=1, column=2, padx=15, pady=(5,10), sticky="ew")
+        self.anim_width_menu = ctk.CTkOptionMenu(
+            self.anim_options_frame,
+            values=width_options_list,
+            variable=self.anim_width_var,
+            command=lambda _: self.update_custom_width_visibility(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
+        self.anim_width_menu.grid(row=1, column=2, padx=16, pady=(6, 12), sticky="ew")
         
-        self.custom_width_entry = ctk.CTkEntry(self.anim_options_frame, textvariable=self.anim_custom_width_var, fg_color=COLOR_PALETTE["textbox_bg"], text_color=COLOR_PALETTE["text"], border_width=1, border_color=COLOR_PALETTE["secondary_button"])
+        self.custom_width_entry = ctk.CTkEntry(
+            self.anim_options_frame,
+            textvariable=self.anim_custom_width_var,
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            text_color=COLOR_PALETTE["text"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
         
         # Row 2: Dettagli Formato
         self.anim_details_frame = ctk.CTkFrame(self.anim_options_frame, fg_color="transparent")
-        self.anim_details_frame.grid(row=2, column=0, columnspan=4, padx=10, pady=5, sticky="nsew")
+        self.anim_details_frame.grid(row=2, column=0, columnspan=4, padx=12, pady=(4, 10), sticky="nsew")
         self.anim_details_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
         
         # WebP
         self.webp_details_frame = ctk.CTkFrame(self.anim_details_frame, fg_color="transparent")
         self.webp_details_frame.grid_columnconfigure((0, 1, 2), weight=1)
-        ctk.CTkLabel(self.webp_details_frame, text="Qualità WebP:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
-        self.webp_q_slider = ctk.CTkSlider(self.webp_details_frame, from_=0, to=100, number_of_steps=101, variable=self.webp_quality_var, command=self.webp_q_slider_callback, button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], progress_color=COLOR_PALETTE["accent_green"])
+        ctk.CTkLabel(
+            self.webp_details_frame,
+            text="Qualità WebP:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+        self.webp_q_slider = ctk.CTkSlider(
+            self.webp_details_frame,
+            from_=0,
+            to=100,
+            number_of_steps=101,
+            variable=self.webp_quality_var,
+            command=self.webp_q_slider_callback,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            button_color=COLOR_PALETTE["accent_2"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            progress_color=COLOR_PALETTE["accent_green"],
+        )
         self.webp_q_slider.grid(row=1, column=0, padx=10, pady=5, sticky="ew")
-        self.webp_q_label = ctk.CTkLabel(self.webp_details_frame, text=str(int(self.webp_quality_var.get())), font=ctk.CTkFont(size=14, weight="bold"), text_color=COLOR_PALETTE["accent_green"])
-        self.webp_q_label.grid(row=1, column=1, padx=5, pady=5)
-        ctk.CTkLabel(self.webp_details_frame, text="Compressione (0-6):", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
-        self.webp_method_menu = ctk.CTkOptionMenu(self.webp_details_frame, values=["0", "1", "2", "3", "4", "5", "6"], variable=self.webp_method_var, command=lambda _: self.update_command_preview(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
+        self.webp_q_label = ctk.CTkLabel(
+            self.webp_details_frame,
+            text=str(int(self.webp_quality_var.get())),
+            font=STYLE_FONTS["value_badge"],
+            text_color=COLOR_PALETTE["accent_2"],
+        )
+        self.webp_q_label.grid(row=1, column=1, padx=6, pady=5)
+        ctk.CTkLabel(
+            self.webp_details_frame,
+            text="Compressione (0-6):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
+        self.webp_method_menu = ctk.CTkOptionMenu(
+            self.webp_details_frame,
+            values=["0", "1", "2", "3", "4", "5", "6"],
+            variable=self.webp_method_var,
+            command=lambda _: self.update_command_preview(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
         self.webp_method_menu.grid(row=1, column=2, padx=10, pady=5, sticky="ew")
         
         # AVIF
         self.avif_details_frame = ctk.CTkFrame(self.anim_details_frame, fg_color="transparent")
         self.avif_details_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
-        ctk.CTkLabel(self.avif_details_frame, text="CRF AVIF (Qualità):", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
-        self.avif_crf_slider = ctk.CTkSlider(self.avif_details_frame, from_=0, to=63, number_of_steps=64, variable=self.avif_crf_var, command=self.avif_crf_slider_callback, button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], progress_color=COLOR_PALETTE["accent_green"])
+        ctk.CTkLabel(
+            self.avif_details_frame,
+            text="CRF AVIF (Qualità):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+        self.avif_crf_slider = ctk.CTkSlider(
+            self.avif_details_frame,
+            from_=0,
+            to=63,
+            number_of_steps=64,
+            variable=self.avif_crf_var,
+            command=self.avif_crf_slider_callback,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            button_color=COLOR_PALETTE["accent_2"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            progress_color=COLOR_PALETTE["accent_green"],
+        )
         self.avif_crf_slider.grid(row=1, column=0, padx=10, pady=5, sticky="ew")
-        self.avif_crf_label = ctk.CTkLabel(self.avif_details_frame, text=str(int(self.avif_crf_var.get())), font=ctk.CTkFont(size=14, weight="bold"), text_color=COLOR_PALETTE["accent_green"])
-        self.avif_crf_label.grid(row=1, column=1, padx=5, pady=5)
-        ctk.CTkLabel(self.avif_details_frame, text="Preset AVIF (Velocità):", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
-        self.avif_preset_menu = ctk.CTkOptionMenu(self.avif_details_frame, values=[str(x) for x in range(14)], variable=self.avif_preset_var, command=lambda _: self.update_command_preview(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
+        self.avif_crf_label = ctk.CTkLabel(
+            self.avif_details_frame,
+            text=str(int(self.avif_crf_var.get())),
+            font=STYLE_FONTS["value_badge"],
+            text_color=COLOR_PALETTE["accent_2"],
+        )
+        self.avif_crf_label.grid(row=1, column=1, padx=6, pady=5)
+        ctk.CTkLabel(
+            self.avif_details_frame,
+            text="Preset AVIF (Velocità):",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
+        self.avif_preset_menu = ctk.CTkOptionMenu(
+            self.avif_details_frame,
+            values=[str(x) for x in range(14)],
+            variable=self.avif_preset_var,
+            command=lambda _: self.update_command_preview(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
         self.avif_preset_menu.grid(row=1, column=2, padx=10, pady=5, sticky="ew")
-        ctk.CTkLabel(self.avif_details_frame, text="Encoder AVIF:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
-        self.avif_enc_menu = ctk.CTkOptionMenu(self.avif_details_frame, values=["libsvtav1", "libaom-av1"], variable=self.avif_encoder_var, command=self.on_avif_encoder_change, fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
+        ctk.CTkLabel(
+            self.avif_details_frame,
+            text="Encoder AVIF:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
+        self.avif_enc_menu = ctk.CTkOptionMenu(
+            self.avif_details_frame,
+            values=["libsvtav1", "libaom-av1"],
+            variable=self.avif_encoder_var,
+            command=self.on_avif_encoder_change,
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
         self.avif_enc_menu.grid(row=1, column=3, padx=10, pady=5, sticky="ew")
         
         # GIF
         self.gif_details_frame = ctk.CTkFrame(self.anim_details_frame, fg_color="transparent")
         self.gif_details_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
-        ctk.CTkLabel(self.gif_details_frame, text="Colori GIF:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
-        self.gif_colors_slider = ctk.CTkSlider(self.gif_details_frame, from_=2, to=256, number_of_steps=255, variable=self.gif_colors_var, command=self.gif_colors_slider_callback, button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], progress_color=COLOR_PALETTE["accent_green"])
+        ctk.CTkLabel(
+            self.gif_details_frame,
+            text="Colori GIF:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+        self.gif_colors_slider = ctk.CTkSlider(
+            self.gif_details_frame,
+            from_=2,
+            to=256,
+            number_of_steps=255,
+            variable=self.gif_colors_var,
+            command=self.gif_colors_slider_callback,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            button_color=COLOR_PALETTE["accent_2"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            progress_color=COLOR_PALETTE["accent_green"],
+        )
         self.gif_colors_slider.grid(row=1, column=0, padx=10, pady=5, sticky="ew")
-        self.gif_colors_label = ctk.CTkLabel(self.gif_details_frame, text=str(int(self.gif_colors_var.get())), font=ctk.CTkFont(size=14, weight="bold"), text_color=COLOR_PALETTE["accent_green"])
-        self.gif_colors_label.grid(row=1, column=1, padx=5, pady=5)
-        ctk.CTkLabel(self.gif_details_frame, text="Dithering GIF:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
-        self.gif_dither_menu = ctk.CTkOptionMenu(self.gif_details_frame, values=["bayer:bayer_scale=3", "bayer:bayer_scale=1", "bayer:bayer_scale=5", "floyd_steinberg", "none"], variable=self.gif_dither_var, command=lambda _: self.update_command_preview(), fg_color=COLOR_PALETTE["accent_green"], button_color=COLOR_PALETTE["accent_green"], button_hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"])
+        self.gif_colors_label = ctk.CTkLabel(
+            self.gif_details_frame,
+            text=str(int(self.gif_colors_var.get())),
+            font=STYLE_FONTS["value_badge"],
+            text_color=COLOR_PALETTE["accent_2"],
+        )
+        self.gif_colors_label.grid(row=1, column=1, padx=6, pady=5)
+        ctk.CTkLabel(
+            self.gif_details_frame,
+            text="Dithering GIF:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
+        self.gif_dither_menu = ctk.CTkOptionMenu(
+            self.gif_details_frame,
+            values=["bayer:bayer_scale=3", "bayer:bayer_scale=1", "bayer:bayer_scale=5", "floyd_steinberg", "none"],
+            variable=self.gif_dither_var,
+            command=lambda _: self.update_command_preview(),
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            button_color=COLOR_PALETTE["accent_green"],
+            button_hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            dropdown_fg_color=COLOR_PALETTE["frame_bg"],
+            dropdown_hover_color=COLOR_PALETTE["secondary_button_hover"],
+            dropdown_text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            font=STYLE_FONTS["control"],
+        )
         self.gif_dither_menu.grid(row=1, column=2, padx=10, pady=5, sticky="ew")
-        ctk.CTkLabel(self.gif_details_frame, text="Ottimizzazione:", anchor="w", text_color=COLOR_PALETTE["text"]).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
-        self.gif_optimize_switch = ctk.CTkSwitch(self.gif_details_frame, text="Gifsicle", variable=self.gif_optimize_var, command=self.on_gif_optimize_change, progress_color=COLOR_PALETTE["accent_green"])
+        ctk.CTkLabel(
+            self.gif_details_frame,
+            text="Ottimizzazione:",
+            anchor="w",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
+        self.gif_optimize_switch = ctk.CTkSwitch(
+            self.gif_details_frame,
+            text="Gifsicle",
+            variable=self.gif_optimize_var,
+            command=self.on_gif_optimize_change,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            progress_color=COLOR_PALETTE["accent_green"],
+            button_color=COLOR_PALETTE["text"],
+            button_hover_color=COLOR_PALETTE["accent_2"],
+            text_color=COLOR_PALETTE["text"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            font=STYLE_FONTS["control"],
+        )
         self.gif_optimize_switch.grid(row=1, column=3, padx=10, pady=5, sticky="ew")
 
         # Inizializza UI video
@@ -217,54 +645,170 @@ class AppWindow(ctk.CTkToplevel):
         self.after(500, lambda: self.log_startup_messages(load_error))
 
         # --- Frame Anteprima Comando ---
-        preview_frame = ctk.CTkFrame(self, fg_color=COLOR_PALETTE["frame_bg"])
-        preview_frame.grid(row=3, column=0, padx=20, pady=10, sticky="nsew")
+        preview_frame = ctk.CTkFrame(
+            self,
+            fg_color=COLOR_PALETTE["frame_bg"],
+            corner_radius=STYLE_RADII["panel"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        preview_frame.grid(row=3, column=0, padx=22, pady=12, sticky="nsew")
         preview_header_frame = ctk.CTkFrame(preview_frame, fg_color="transparent")
-        preview_header_frame.pack(fill="x", padx=10, pady=(5,0))
-        ctk.CTkLabel(preview_header_frame, text="Anteprima/Modifica Comando:", font=ctk.CTkFont(weight="bold"), text_color=COLOR_PALETTE["text"]).pack(side="left")
-        self.manual_edit_switch = ctk.CTkSwitch(preview_header_frame, text="Modifica Manuale", command=self.toggle_manual_edit_mode, progress_color=COLOR_PALETTE["accent_green"])
+        preview_header_frame.pack(fill="x", padx=14, pady=(12, 4))
+        ctk.CTkLabel(
+            preview_header_frame,
+            text="Anteprima/Modifica Comando:",
+            font=STYLE_FONTS["panel_title"],
+            text_color=COLOR_PALETTE["text"],
+        ).pack(side="left")
+        self.manual_edit_switch = ctk.CTkSwitch(
+            preview_header_frame,
+            text="Modifica Manuale",
+            command=self.toggle_manual_edit_mode,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            progress_color=COLOR_PALETTE["accent_green"],
+            button_color=COLOR_PALETTE["text"],
+            button_hover_color=COLOR_PALETTE["accent_2"],
+            text_color=COLOR_PALETTE["text_muted"],
+            text_color_disabled=COLOR_PALETTE["disabled_fg"],
+            font=STYLE_FONTS["control"],
+        )
         self.manual_edit_switch.pack(side="right")
-        self.command_preview = ctk.CTkTextbox(preview_frame, height=100, wrap="none", font=("Courier New", 11), state="disabled", fg_color=COLOR_PALETTE["textbox_bg"], text_color=COLOR_PALETTE["text"], border_width=0)
-        self.command_preview.pack(fill="x", expand=True, padx=10, pady=5)
+        self.command_preview = ctk.CTkTextbox(
+            preview_frame,
+            height=100,
+            wrap="none",
+            font=STYLE_FONTS["textbox_mono_preview"],
+            state="disabled",
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        self.command_preview.pack(fill="x", expand=True, padx=14, pady=(6, 12))
         
         # --- Frame Console di Output con Header e Controlli ---
-        console_frame = ctk.CTkFrame(self, fg_color=COLOR_PALETTE["frame_bg"])
-        console_frame.grid(row=4, column=0, padx=20, pady=10, sticky="nsew")
+        console_frame = ctk.CTkFrame(
+            self,
+            fg_color=COLOR_PALETTE["frame_bg"],
+            corner_radius=STYLE_RADII["panel"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        console_frame.grid(row=4, column=0, padx=22, pady=12, sticky="nsew")
         console_frame.grid_columnconfigure(0, weight=1)
         console_frame.grid_rowconfigure(1, weight=1)
         
         console_header = ctk.CTkFrame(console_frame, fg_color="transparent")
-        console_header.grid(row=0, column=0, sticky="ew", padx=10, pady=(5,0))
+        console_header.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 4))
         console_header.grid_columnconfigure(1, weight=1)
         
-        ctk.CTkLabel(console_header, text="Console Output:", font=ctk.CTkFont(weight="bold"), text_color=COLOR_PALETTE["text"]).grid(row=0, column=0, sticky="w")
+        ctk.CTkLabel(
+            console_header,
+            text="Console Output:",
+            font=STYLE_FONTS["panel_title"],
+            text_color=COLOR_PALETTE["text"],
+        ).grid(row=0, column=0, sticky="w")
         
         console_controls = ctk.CTkFrame(console_header, fg_color="transparent")
         console_controls.grid(row=0, column=1, sticky="e")
         
-        ctk.CTkLabel(console_controls, text="A capo:", text_color=COLOR_PALETTE["text"]).pack(side="left", padx=(0,5))
-        self.wrap_switch = ctk.CTkSwitch(console_controls, text="", width=40, command=self.toggle_wrap, progress_color=COLOR_PALETTE["accent_green"])
-        self.wrap_switch.pack(side="left", padx=5)
+        ctk.CTkLabel(
+            console_controls,
+            text="A capo:",
+            font=STYLE_FONTS["field_label"],
+            text_color=COLOR_PALETTE["text_muted"],
+        ).pack(side="left", padx=(0, 6))
+        self.wrap_switch = ctk.CTkSwitch(
+            console_controls,
+            text="",
+            width=40,
+            command=self.toggle_wrap,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            progress_color=COLOR_PALETTE["accent_green"],
+            button_color=COLOR_PALETTE["text"],
+            button_hover_color=COLOR_PALETTE["accent_2"],
+        )
+        self.wrap_switch.pack(side="left", padx=6)
         
-        self.clear_console_button = ctk.CTkButton(console_controls, text="Pulisci", width=80, command=self.clear_console, fg_color=COLOR_PALETTE["secondary_button"], hover_color=COLOR_PALETTE["secondary_button_hover"])
-        self.clear_console_button.pack(side="left", padx=5)
+        self.clear_console_button = ctk.CTkButton(
+            console_controls,
+            text="Pulisci",
+            width=84,
+            height=30,
+            corner_radius=STYLE_RADII["pill_small"],
+            command=self.clear_console,
+            fg_color=COLOR_PALETTE["secondary_button"],
+            hover_color=COLOR_PALETTE["secondary_button_hover"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+            text_color=COLOR_PALETTE["text"],
+            font=STYLE_FONTS["button_small"],
+        )
+        self.clear_console_button.pack(side="left", padx=(6, 0))
         
-        self.output_console = ctk.CTkTextbox(console_frame, state="disabled", font=("Courier New", 10), wrap="none", fg_color=COLOR_PALETTE["textbox_bg"], text_color=COLOR_PALETTE["text"], border_width=0)
-        self.output_console.grid(row=1, column=0, sticky="nsew", padx=10, pady=(5,10))
+        self.output_console = ctk.CTkTextbox(
+            console_frame,
+            state="disabled",
+            font=STYLE_FONTS["textbox_mono_console"],
+            wrap="none",
+            fg_color=COLOR_PALETTE["textbox_bg"],
+            text_color=COLOR_PALETTE["text"],
+            corner_radius=STYLE_RADII["control"],
+            border_width=1,
+            border_color=COLOR_PALETTE["frame_border"],
+        )
+        self.output_console.grid(row=1, column=0, sticky="nsew", padx=14, pady=(6, 12))
         
         action_frame = ctk.CTkFrame(self, fg_color="transparent")
-        action_frame.grid(row=5, column=0, padx=20, pady=10, sticky="ew")
+        action_frame.grid(row=5, column=0, padx=22, pady=10, sticky="ew")
         action_frame.grid_columnconfigure((0, 1), weight=1)
         
-        self.start_button = ctk.CTkButton(action_frame, text="Avvia Compressione", command=self.start_compression, fg_color=COLOR_PALETTE["accent_green"], hover_color=COLOR_PALETTE["accent_green_hover"], text_color=COLOR_PALETTE["text_dark"], font=ctk.CTkFont(weight="bold"))
-        self.start_button.grid(row=0, column=0, padx=5, pady=5, sticky="ew", ipady=5)
-        self.stop_button = ctk.CTkButton(action_frame, text="Ferma Compressione", command=self.stop_compression, fg_color=COLOR_PALETTE["stop_button"], hover_color=COLOR_PALETTE["stop_button_hover"], state="disabled", font=ctk.CTkFont(weight="bold"))
-        self.stop_button.grid(row=0, column=1, padx=5, pady=5, sticky="ew", ipady=5)
+        self.start_button = ctk.CTkButton(
+            action_frame,
+            text="Avvia Compressione",
+            command=self.start_compression,
+            height=40,
+            corner_radius=STYLE_RADII["pill_large"],
+            fg_color=COLOR_PALETTE["accent_green"],
+            hover_color=COLOR_PALETTE["accent_green_hover"],
+            text_color=COLOR_PALETTE["text_dark"],
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            font=STYLE_FONTS["button_primary"],
+        )
+        self.start_button.grid(row=0, column=0, padx=(0, 6), pady=4, sticky="ew")
+        self.stop_button = ctk.CTkButton(
+            action_frame,
+            text="Ferma Compressione",
+            command=self.stop_compression,
+            height=40,
+            corner_radius=STYLE_RADII["pill_large"],
+            fg_color=COLOR_PALETTE["disabled_fg"],
+            hover_color=COLOR_PALETTE["stop_button_hover"],
+            text_color="#FFFFFF",
+            text_color_disabled=COLOR_PALETTE["text_muted"],
+            state="disabled",
+            font=STYLE_FONTS["button_primary"],
+        )
+        self.stop_button.grid(row=0, column=1, padx=(6, 0), pady=4, sticky="ew")
         
-        self.progress_label = ctk.CTkLabel(self, text="In attesa...", font=ctk.CTkFont(size=12), text_color=COLOR_PALETTE["text"])
-        self.progress_label.grid(row=6, column=0, padx=20, pady=(0,5), sticky="w")
-        self.progress_bar = ctk.CTkProgressBar(self, mode='determinate', progress_color=COLOR_PALETTE["accent_green"], fg_color=COLOR_PALETTE["secondary_button"])
-        self.progress_bar.grid(row=7, column=0, padx=20, pady=(0, 20), sticky="ew")
+        self.progress_label = ctk.CTkLabel(
+            self,
+            text="In attesa...",
+            font=STYLE_FONTS["status"],
+            text_color=COLOR_PALETTE["text_muted"],
+        )
+        self.progress_label.grid(row=6, column=0, padx=22, pady=(2, 6), sticky="w")
+        self.progress_bar = ctk.CTkProgressBar(
+            self,
+            mode='determinate',
+            progress_color=COLOR_PALETTE["accent_green"],
+            fg_color=COLOR_PALETTE["secondary_button"],
+            height=10,
+            corner_radius=STYLE_RADII["progress"],
+        )
+        self.progress_bar.grid(row=7, column=0, padx=22, pady=(0, 20), sticky="ew")
         self.progress_bar.set(0)
 
         if initial_files:
@@ -751,11 +1295,23 @@ class AppWindow(ctk.CTkToplevel):
         self.is_running = running
         state = "disabled" if running else "normal"
         
-        self.start_button.configure(state=state)
-        self.clear_button.configure(state=state)
-        self.browse_button.configure(state=state)
+        self.start_button.configure(
+            state=state,
+            fg_color=COLOR_PALETTE["disabled_fg"] if running else COLOR_PALETTE["accent_green"],
+        )
+        self.clear_button.configure(
+            state=state,
+            fg_color=COLOR_PALETTE["disabled_fg"] if running else COLOR_PALETTE["secondary_button"],
+        )
+        self.browse_button.configure(
+            state=state,
+            fg_color=COLOR_PALETTE["disabled_fg"] if running else COLOR_PALETTE["accent_green"],
+        )
         self.manual_edit_switch.configure(state=state)
-        self.stop_button.configure(state="normal" if running else "disabled")
+        self.stop_button.configure(
+            state="normal" if running else "disabled",
+            fg_color=COLOR_PALETTE["stop_button"] if running else COLOR_PALETTE["disabled_fg"],
+        )
         
         self.mode_selector.configure(state=state)
         self.set_options_state(state)
@@ -819,12 +1375,12 @@ class AppWindow(ctk.CTkToplevel):
     def on_mode_change(self, mode):
         if mode == "Video":
             self.anim_options_frame.grid_forget()
-            self.video_options_frame.grid(row=2, column=0, padx=20, pady=10, sticky="nsew")
+            self.video_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
             self.start_button.configure(text="Avvia Compressione")
             self.update_video_ui_from_preset()
         else:
             self.video_options_frame.grid_forget()
-            self.anim_options_frame.grid(row=2, column=0, padx=20, pady=10, sticky="nsew")
+            self.anim_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
             self.start_button.configure(text="Avvia Animazione")
             self.update_anim_ui_from_format()
 
@@ -911,8 +1467,8 @@ class AppWindow(ctk.CTkToplevel):
 
     def update_custom_width_visibility(self):
         if self.anim_width_var.get() == "Custom":
-            self.custom_width_title_label.grid(row=0, column=3, padx=15, pady=(10,0), sticky="ew")
-            self.custom_width_entry.grid(row=1, column=3, padx=15, pady=(5,10), sticky="ew")
+            self.custom_width_title_label.grid(row=0, column=3, padx=16, pady=(12, 0), sticky="ew")
+            self.custom_width_entry.grid(row=1, column=3, padx=16, pady=(6, 12), sticky="ew")
         else:
             self.custom_width_title_label.grid_forget()
             self.custom_width_entry.grid_forget()
