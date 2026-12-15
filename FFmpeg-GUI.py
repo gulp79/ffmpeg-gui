@@ -38,12 +38,12 @@ COLOR_PALETTE = {
 }
 
 STYLE_RADII = {
-    "panel": 18,
+    "panel": 16,
     "control": 12,
     "segmented": 16,
-    "pill_large": 20,
-    "pill_medium": 18,
-    "pill_small": 15,
+    "pill_large": 18,
+    "pill_medium": 16,
+    "pill_small": 13,
     "progress": 10,
 }
 
@@ -124,17 +124,17 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        input_frame.grid(row=0, column=0, padx=22, pady=(20, 12), sticky="nsew")
+        input_frame.grid(row=0, column=0, padx=18, pady=(12, 6), sticky="nsew")
         input_frame.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
             input_frame,
             text="File da Processare:",
             font=STYLE_FONTS["panel_title"],
             text_color=COLOR_PALETTE["text"],
-        ).grid(row=0, column=0, columnspan=2, padx=14, pady=(12, 4), sticky="w")
+        ).grid(row=0, column=0, columnspan=2, padx=12, pady=(8, 2), sticky="w")
         self.file_list_box = ctk.CTkTextbox(
             input_frame,
-            height=150,
+            height=120,
             font=STYLE_FONTS["textbox_files"],
             fg_color=COLOR_PALETTE["textbox_bg"],
             text_color=COLOR_PALETTE["text"],
@@ -142,19 +142,19 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        self.file_list_box.grid(row=1, column=0, columnspan=2, padx=14, pady=6, sticky="nsew")
+        self.file_list_box.grid(row=1, column=0, columnspan=2, padx=12, pady=4, sticky="nsew")
         self.file_list_box.drop_target_register(DND_FILES)
         self.file_list_box.dnd_bind('<<Drop>>', self.handle_drop)
         
         button_frame = ctk.CTkFrame(input_frame, fg_color="transparent")
-        button_frame.grid(row=2, column=0, columnspan=2, padx=14, pady=(6, 12), sticky="ew")
+        button_frame.grid(row=2, column=0, columnspan=2, padx=12, pady=(4, 8), sticky="ew")
         button_frame.grid_columnconfigure((0,1), weight=1)
         
         self.browse_button = ctk.CTkButton(
             button_frame,
             text="Aggiungi File",
             command=self.browse_files,
-            height=36,
+            height=32,
             corner_radius=STYLE_RADII["pill_medium"],
             fg_color=COLOR_PALETTE["accent_green"],
             hover_color=COLOR_PALETTE["accent_green_hover"],
@@ -167,7 +167,7 @@ class AppWindow(ctk.CTkToplevel):
             button_frame,
             text="Pulisci Lista",
             command=self.clear_file_list,
-            height=36,
+            height=32,
             corner_radius=STYLE_RADII["pill_medium"],
             fg_color=COLOR_PALETTE["secondary_button"],
             hover_color=COLOR_PALETTE["secondary_button_hover"],
@@ -185,7 +185,7 @@ class AppWindow(ctk.CTkToplevel):
             values=["Video", "Animazioni"],
             variable=self.mode_var,
             command=self.on_mode_change,
-            height=36,
+            height=32,
             corner_radius=STYLE_RADII["segmented"],
             border_width=2,
             fg_color=COLOR_PALETTE["textbox_bg"],
@@ -197,7 +197,7 @@ class AppWindow(ctk.CTkToplevel):
             text_color_disabled=COLOR_PALETTE["text_muted"],
             font=STYLE_FONTS["segmented"],
         )
-        self.mode_selector.grid(row=1, column=0, padx=22, pady=(8, 2), sticky="ew")
+        self.mode_selector.grid(row=1, column=0, padx=18, pady=(4, 4), sticky="ew")
 
         # --- Frame Opzioni Video (Row 2, Visibile di Default) ---
         self.video_options_frame = ctk.CTkFrame(
@@ -219,7 +219,7 @@ class AppWindow(ctk.CTkToplevel):
             anchor="w",
             font=STYLE_FONTS["field_label"],
             text_color=COLOR_PALETTE["text_muted"],
-        ).grid(row=0, column=0, padx=20, pady=(12, 0), sticky="ew")
+        ).grid(row=0, column=0, padx=16, pady=(8, 0), sticky="ew")
         self.codec_menu = ctk.CTkOptionMenu(
             self.video_options_frame,
             values=video_preset_names,
@@ -236,7 +236,7 @@ class AppWindow(ctk.CTkToplevel):
             corner_radius=STYLE_RADII["control"],
             font=STYLE_FONTS["control"],
         )
-        self.codec_menu.grid(row=1, column=0, padx=20, pady=(6, 12), sticky="ew")
+        self.codec_menu.grid(row=1, column=0, padx=16, pady=(4, 6), sticky="ew")
 
         ctk.CTkLabel(
             self.video_options_frame,
@@ -244,7 +244,7 @@ class AppWindow(ctk.CTkToplevel):
             anchor="w",
             font=STYLE_FONTS["field_label"],
             text_color=COLOR_PALETTE["text_muted"],
-        ).grid(row=0, column=1, padx=20, pady=(12, 0), sticky="ew")
+        ).grid(row=0, column=1, padx=16, pady=(8, 0), sticky="ew")
         self.preset_menu = ctk.CTkOptionMenu(
             self.video_options_frame,
             values=["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
@@ -261,7 +261,7 @@ class AppWindow(ctk.CTkToplevel):
             corner_radius=STYLE_RADII["control"],
             font=STYLE_FONTS["control"],
         )
-        self.preset_menu.grid(row=1, column=1, padx=20, pady=(6, 12), sticky="ew")
+        self.preset_menu.grid(row=1, column=1, padx=16, pady=(4, 6), sticky="ew")
 
         self.cq_title_label = ctk.CTkLabel(
             self.video_options_frame,
@@ -270,7 +270,7 @@ class AppWindow(ctk.CTkToplevel):
             font=STYLE_FONTS["field_label"],
             text_color=COLOR_PALETTE["text_muted"],
         )
-        self.cq_title_label.grid(row=0, column=2, padx=20, pady=(12, 0), sticky="ew")
+        self.cq_title_label.grid(row=0, column=2, padx=16, pady=(8, 0), sticky="ew")
         self.cq_slider = ctk.CTkSlider(
             self.video_options_frame,
             from_=0,
@@ -282,14 +282,14 @@ class AppWindow(ctk.CTkToplevel):
             button_hover_color=COLOR_PALETTE["accent_green_hover"],
             progress_color=COLOR_PALETTE["accent_green"],
         )
-        self.cq_slider.grid(row=1, column=2, padx=20, pady=(6, 12), sticky="ew")
+        self.cq_slider.grid(row=1, column=2, padx=16, pady=(4, 6), sticky="ew")
         self.cq_label = ctk.CTkLabel(
             self.video_options_frame,
             text="0",
             font=STYLE_FONTS["value_badge"],
             text_color=COLOR_PALETTE["accent_2"],
         )
-        self.cq_label.grid(row=1, column=3, padx=12, pady=(6, 12))
+        self.cq_label.grid(row=1, column=3, padx=10, pady=(4, 6))
 
         # Scaling
         ctk.CTkLabel(
@@ -298,7 +298,7 @@ class AppWindow(ctk.CTkToplevel):
             anchor="w",
             font=STYLE_FONTS["field_label"],
             text_color=COLOR_PALETTE["text_muted"],
-        ).grid(row=2, column=0, padx=20, pady=(4, 0), sticky="ew")
+        ).grid(row=2, column=0, padx=16, pady=(2, 0), sticky="ew")
         self.scale_menu = ctk.CTkOptionMenu(
             self.video_options_frame,
             values=["Nessuno", "4k", "2k", "1080p", "720p", "576p", "480p"],
@@ -315,9 +315,9 @@ class AppWindow(ctk.CTkToplevel):
             corner_radius=STYLE_RADII["control"],
             font=STYLE_FONTS["control"],
         )
-        self.scale_menu.grid(row=3, column=0, columnspan=2, padx=20, pady=(6, 14), sticky="ew")
+        self.scale_menu.grid(row=3, column=0, columnspan=2, padx=16, pady=(4, 10), sticky="ew")
         
-        self.video_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
+        self.video_options_frame.grid(row=2, column=0, padx=18, pady=6, sticky="nsew")
 
         # --- Frame Opzioni Animazioni (Row 2, Nascosto di Default) ---
         self.anim_options_frame = ctk.CTkFrame(
@@ -652,9 +652,9 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        preview_frame.grid(row=3, column=0, padx=22, pady=12, sticky="nsew")
+        preview_frame.grid(row=3, column=0, padx=18, pady=6, sticky="nsew")
         preview_header_frame = ctk.CTkFrame(preview_frame, fg_color="transparent")
-        preview_header_frame.pack(fill="x", padx=14, pady=(12, 4))
+        preview_header_frame.pack(fill="x", padx=12, pady=(8, 2))
         ctk.CTkLabel(
             preview_header_frame,
             text="Anteprima/Modifica Comando:",
@@ -676,7 +676,7 @@ class AppWindow(ctk.CTkToplevel):
         self.manual_edit_switch.pack(side="right")
         self.command_preview = ctk.CTkTextbox(
             preview_frame,
-            height=100,
+            height=54,
             wrap="none",
             font=STYLE_FONTS["textbox_mono_preview"],
             state="disabled",
@@ -686,7 +686,7 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        self.command_preview.pack(fill="x", expand=True, padx=14, pady=(6, 12))
+        self.command_preview.pack(fill="x", expand=True, padx=12, pady=(4, 8))
         
         # --- Frame Console di Output con Header e Controlli ---
         console_frame = ctk.CTkFrame(
@@ -696,12 +696,12 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        console_frame.grid(row=4, column=0, padx=22, pady=12, sticky="nsew")
+        console_frame.grid(row=4, column=0, padx=18, pady=6, sticky="nsew")
         console_frame.grid_columnconfigure(0, weight=1)
         console_frame.grid_rowconfigure(1, weight=1)
         
         console_header = ctk.CTkFrame(console_frame, fg_color="transparent")
-        console_header.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 4))
+        console_header.grid(row=0, column=0, sticky="ew", padx=12, pady=(8, 2))
         console_header.grid_columnconfigure(1, weight=1)
         
         ctk.CTkLabel(
@@ -735,8 +735,8 @@ class AppWindow(ctk.CTkToplevel):
         self.clear_console_button = ctk.CTkButton(
             console_controls,
             text="Pulisci",
-            width=84,
-            height=30,
+            width=80,
+            height=26,
             corner_radius=STYLE_RADII["pill_small"],
             command=self.clear_console,
             fg_color=COLOR_PALETTE["secondary_button"],
@@ -750,6 +750,7 @@ class AppWindow(ctk.CTkToplevel):
         
         self.output_console = ctk.CTkTextbox(
             console_frame,
+            height=120,
             state="disabled",
             font=STYLE_FONTS["textbox_mono_console"],
             wrap="none",
@@ -759,17 +760,17 @@ class AppWindow(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR_PALETTE["frame_border"],
         )
-        self.output_console.grid(row=1, column=0, sticky="nsew", padx=14, pady=(6, 12))
+        self.output_console.grid(row=1, column=0, sticky="nsew", padx=12, pady=(4, 8))
         
         action_frame = ctk.CTkFrame(self, fg_color="transparent")
-        action_frame.grid(row=5, column=0, padx=22, pady=10, sticky="ew")
+        action_frame.grid(row=5, column=0, padx=18, pady=6, sticky="ew")
         action_frame.grid_columnconfigure((0, 1), weight=1)
         
         self.start_button = ctk.CTkButton(
             action_frame,
             text="Avvia Compressione",
             command=self.start_compression,
-            height=40,
+            height=36,
             corner_radius=STYLE_RADII["pill_large"],
             fg_color=COLOR_PALETTE["accent_green"],
             hover_color=COLOR_PALETTE["accent_green_hover"],
@@ -777,12 +778,12 @@ class AppWindow(ctk.CTkToplevel):
             text_color_disabled=COLOR_PALETTE["text_muted"],
             font=STYLE_FONTS["button_primary"],
         )
-        self.start_button.grid(row=0, column=0, padx=(0, 6), pady=4, sticky="ew")
+        self.start_button.grid(row=0, column=0, padx=(0, 6), pady=2, sticky="ew")
         self.stop_button = ctk.CTkButton(
             action_frame,
             text="Ferma Compressione",
             command=self.stop_compression,
-            height=40,
+            height=36,
             corner_radius=STYLE_RADII["pill_large"],
             fg_color=COLOR_PALETTE["disabled_fg"],
             hover_color=COLOR_PALETTE["stop_button_hover"],
@@ -791,7 +792,7 @@ class AppWindow(ctk.CTkToplevel):
             state="disabled",
             font=STYLE_FONTS["button_primary"],
         )
-        self.stop_button.grid(row=0, column=1, padx=(6, 0), pady=4, sticky="ew")
+        self.stop_button.grid(row=0, column=1, padx=(6, 0), pady=2, sticky="ew")
         
         self.progress_label = ctk.CTkLabel(
             self,
@@ -799,7 +800,7 @@ class AppWindow(ctk.CTkToplevel):
             font=STYLE_FONTS["status"],
             text_color=COLOR_PALETTE["text_muted"],
         )
-        self.progress_label.grid(row=6, column=0, padx=22, pady=(2, 6), sticky="w")
+        self.progress_label.grid(row=6, column=0, padx=18, pady=(0, 3), sticky="w")
         self.progress_bar = ctk.CTkProgressBar(
             self,
             mode='determinate',
@@ -808,7 +809,7 @@ class AppWindow(ctk.CTkToplevel):
             height=10,
             corner_radius=STYLE_RADII["progress"],
         )
-        self.progress_bar.grid(row=7, column=0, padx=22, pady=(0, 20), sticky="ew")
+        self.progress_bar.grid(row=7, column=0, padx=18, pady=(0, 12), sticky="ew")
         self.progress_bar.set(0)
 
         if initial_files:
@@ -1375,12 +1376,12 @@ class AppWindow(ctk.CTkToplevel):
     def on_mode_change(self, mode):
         if mode == "Video":
             self.anim_options_frame.grid_forget()
-            self.video_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
+            self.video_options_frame.grid(row=2, column=0, padx=18, pady=6, sticky="nsew")
             self.start_button.configure(text="Avvia Compressione")
             self.update_video_ui_from_preset()
         else:
             self.video_options_frame.grid_forget()
-            self.anim_options_frame.grid(row=2, column=0, padx=22, pady=12, sticky="nsew")
+            self.anim_options_frame.grid(row=2, column=0, padx=18, pady=6, sticky="nsew")
             self.start_button.configure(text="Avvia Animazione")
             self.update_anim_ui_from_format()
 
