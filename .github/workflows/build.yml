@@ -3,189 +3,310 @@ name: Build FFmpeg GUI
 on:
   workflow_dispatch:
     inputs:
-      build_nuitka:
-        description: "Build con Nuitka"
-        required: true
-        default: true
-        type: boolean
-      build_pyinstaller:
-        description: "Build con PyInstaller"
-        required: true
-        default: false
-        type: boolean
       build_windows:
-        description: "Build per Windows"
+        description: "Windows (x64)"
         required: true
         default: true
         type: boolean
       build_linux:
-        description: "Build per Linux"
+        description: "Linux (x64)"
         required: true
         default: false
         type: boolean
       build_macos:
-        description: "Build per macOS"
+        description: "macOS (Universal / Apple Silicon)"
         required: true
         default: false
         type: boolean
-      use_upx_compression:
-        description: "Comprimi con UPX"
+      tool:
+        description: "Tool di build"
+        required: true
+        default: "nuitka"
+        type: choice
+        options:
+          - nuitka
+          - pyinstaller
+          - both
+      use_upx:
+        description: "Comprimi eseguibili con UPX (solo Windows/Linux)"
         required: true
         default: false
         type: boolean
+
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
 jobs:
-  prepare-matrix:
-    name: Prepare Build Matrix
+  prepare:
+    name: Prepare Build Configuration
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      matrix: ${{ steps.config.outputs.matrix }}
+      has_targets: ${{ steps.config.outputs.has_targets }}
+      run_nuitka: ${{ steps.config.outputs.run_nuitka }}
+      run_pyinstaller: ${{ steps.config.outputs.run_pyinstaller }}
+      use_upx: ${{ steps.config.outputs.use_upx }}
+      is_release: ${{ steps.config.outputs.is_release }}
     steps:
-      - name: Set matrix
-        id: set-matrix
+      - name: Compute build matrix and options
+        id: config
+        shell: python3 {0}
         run: |
-          OS_LIST="[]"
-          if [ "${{ inputs.build_windows }}" == "true" ]; then OS_LIST=$(echo $OS_LIST | jq -c '. += ["windows-latest"]'); fi
-          if [ "${{ inputs.build_linux }}" == "true" ]; then OS_LIST=$(echo $OS_LIST | jq -c '. += ["ubuntu-latest"]'); fi
-          if [ "${{ inputs.build_macos }}" == "true" ]; then OS_LIST=$(echo $OS_LIST | jq -c '. += ["macos-latest"]'); fi
-          echo "matrix={\"os\":$OS_LIST}" >> $GITHUB_OUTPUT
+          import json
+          import os
 
-  build-gui:
-    name: Build on ${{ matrix.os }}
-    needs: prepare-matrix
+          event_name = os.environ["GITHUB_EVENT_NAME"]
+          is_release = event_name == "release"
+
+          if is_release:
+              win, lin, mac = True, True, True
+              tool = "nuitka"
+              use_upx = False
+          else:
+              win = os.environ.get("INPUT_WIN") == "true"
+              lin = os.environ.get("INPUT_LIN") == "true"
+              mac = os.environ.get("INPUT_MAC") == "true"
+              tool = os.environ.get("INPUT_TOOL", "nuitka")
+              use_upx = os.environ.get("INPUT_UPX") == "true"
+
+          include = []
+          if win:
+              include.append({"os": "windows-latest", "label": "windows-x64"})
+          if lin:
+              include.append({"os": "ubuntu-latest", "label": "linux-x64"})
+          if mac:
+              include.append({"os": "macos-latest", "label": "macos"})
+
+          run_nuitka = tool in ("nuitka", "both")
+          run_pyinstaller = tool in ("pyinstaller", "both")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"matrix={json.dumps({'include': include})}\n")
+              f.write(f"has_targets={'true' if include else 'false'}\n")
+              f.write(f"run_nuitka={'true' if run_nuitka else 'false'}\n")
+              f.write(f"run_pyinstaller={'true' if run_pyinstaller else 'false'}\n")
+              f.write(f"use_upx={'true' if use_upx else 'false'}\n")
+              f.write(f"is_release={'true' if is_release else 'false'}\n")
+        env:
+          INPUT_WIN: ${{ inputs.build_windows }}
+          INPUT_LIN: ${{ inputs.build_linux }}
+          INPUT_MAC: ${{ inputs.build_macos }}
+          INPUT_TOOL: ${{ inputs.tool }}
+          INPUT_UPX: ${{ inputs.use_upx }}
+
+  build:
+    name: Build (${{ matrix.label }})
+    needs: prepare
+    if: needs.prepare.outputs.has_targets == 'true'
     runs-on: ${{ matrix.os }}
-    if: needs.prepare-matrix.outputs.matrix != '{"os":[]}'
     strategy:
       fail-fast: false
-      matrix: ${{ fromJson(needs.prepare-matrix.outputs.matrix) }}
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install System Dependencies
+      - name: Install Linux system dependencies
         if: runner.os == 'Linux'
+        shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc g++ patchelf upx-ucl libpulse-dev python3-tk
-        shell: bash
+          PACKAGES="gcc g++ patchelf libpulse-dev python3-tk"
+          if [ "${{ needs.prepare.outputs.use_upx }}" = "true" ]; then
+            PACKAGES="$PACKAGES upx-ucl"
+          fi
+          sudo apt-get install -y $PACKAGES
 
       - name: Install UPX (Windows)
-        if: runner.os == 'Windows' && inputs.use_upx_compression == true
+        if: runner.os == 'Windows' && needs.prepare.outputs.use_upx == 'true'
+        shell: pwsh
         run: |
-          curl -L https://github.com/upx/upx/releases/download/v5.0.2/upx-5.0.2-win64.zip -o upx.zip
-          7z x upx.zip
-          move upx-5.0.2-win64\upx.exe C:\Windows\System32\
-        shell: cmd
+          Invoke-WebRequest -Uri "https://github.com/upx/upx/releases/download/v5.0.2/upx-5.0.2-win64.zip" -OutFile "upx.zip"
+          Expand-Archive -Path "upx.zip" -DestinationPath "upx_tmp" -Force
+          New-Item -ItemType Directory -Path "$PWD\upx_bin" -Force | Out-Null
+          Copy-Item "upx_tmp\upx-5.0.2-win64\upx.exe" "$PWD\upx_bin\upx.exe"
+          "$PWD\upx_bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-      - name: Install UPX (macOS)
-        if: runner.os == 'macOS' && inputs.use_upx_compression == true
-        run: brew install upx
+      - name: Install Python dependencies
         shell: bash
-
-      - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          # Installiamo tutte le dipendenze dal file requirements.txt
-          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
-          # Assicuriamoci che customtkinter e Pillow siano presenti
-          python -m pip install customtkinter Pillow tkinterdnd2
-          if [ "${{ inputs.build_nuitka }}" == "true" ]; then python -m pip install nuitka; fi
-          if [ "${{ inputs.build_pyinstaller }}" == "true" ]; then python -m pip install pyinstaller; fi
-        shell: bash
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            python -m pip install Pillow
+          fi
+          if [ "${{ needs.prepare.outputs.run_nuitka }}" = "true" ]; then
+            python -m pip install nuitka
+          fi
+          if [ "${{ needs.prepare.outputs.run_pyinstaller }}" = "true" ]; then
+            python -m pip install pyinstaller
+          fi
 
-      - name: Prepare macOS Icon
+      - name: Prepare macOS icon
         if: runner.os == 'macOS' && hashFiles('icona.ico') != ''
+        shell: bash
         run: |
           python -c "
           from PIL import Image
           import os
           icon = Image.open('icona.ico')
           os.makedirs('icona.iconset', exist_ok=True)
-          sizes = [16, 32, 64, 128, 256, 512, 1024]
-          for s in sizes:
+          for s in [16, 32, 64, 128, 256, 512]:
               icon.resize((s, s), Image.Resampling.LANCZOS).save(f'icona.iconset/icon_{s}x{s}.png')
-              if s <= 512:
-                  icon.resize((s*2, s*2), Image.Resampling.LANCZOS).save(f'icona.iconset/icon_{s}x{s}@2x.png')
+              icon.resize((s * 2, s * 2), Image.Resampling.LANCZOS).save(f'icona.iconset/icon_{s}x{s}@2x.png')
           "
           iconutil -c icns icona.iconset -o icona.icns
-        shell: bash
 
-      - name: Prepare output folders
-        run: mkdir -p dist/pyinstaller dist/nuitka
+      - name: Prepare output directories
         shell: bash
+        run: mkdir -p dist/pyinstaller dist/nuitka release_assets
 
       # -----------------------
       # PYINSTALLER
       # -----------------------
       - name: Build with PyInstaller
-        if: inputs.build_pyinstaller == true
-        run: |
-          # --collect-all è fondamentale per customtkinter e tkinterdnd2
-          OPTS="--clean --onefile --noconfirm --distpath dist/pyinstaller --name FFmpeg-GUI"
-          OPTS="$OPTS --collect-all customtkinter"
-          OPTS="$OPTS --collect-all tkinterdnd2"
-          
-          if [ "${{ runner.os }}" != "Linux" ]; then OPTS="$OPTS --windowed"; fi
-          if [ -f "icona.ico" ] && [ "${{ runner.os }}" == "Windows" ]; then OPTS="$OPTS --icon=icona.ico"; fi
-          if [ -f "icona.icns" ] && [ "${{ runner.os }}" == "macOS" ]; then OPTS="$OPTS --icon=icona.icns"; fi
-          
-          python -m PyInstaller $OPTS FFmpeg-GUI.py
+        if: needs.prepare.outputs.run_pyinstaller == 'true'
         shell: bash
+        run: |
+          OPTS=(
+            --clean
+            --onefile
+            --noconfirm
+            --distpath dist/pyinstaller
+            --name FFmpeg-GUI
+            --collect-all customtkinter
+            --collect-all tkinterdnd2
+          )
+
+          if [ "${{ runner.os }}" != "Linux" ]; then
+            OPTS+=(--windowed)
+          fi
+          if [ -f "icona.ico" ] && [ "${{ runner.os }}" = "Windows" ]; then
+            OPTS+=(--icon=icona.ico)
+          fi
+          if [ -f "icona.icns" ] && [ "${{ runner.os }}" = "macOS" ]; then
+            OPTS+=(--icon=icona.icns)
+          fi
+
+          python -m PyInstaller "${OPTS[@]}" FFmpeg-GUI.py
 
       # -----------------------
       # NUITKA
       # -----------------------
       - name: Build with Nuitka
-        if: inputs.build_nuitka == true
-        run: |
-          OPTS="--onefile --assume-yes-for-downloads --output-dir=dist/nuitka --remove-output"
-          # Per CustomTkinter e TkinterDnD serve il plugin tk-inter
-          OPTS="$OPTS --enable-plugin=tk-inter"
-          OPTS="$OPTS --include-package=customtkinter"
-          OPTS="$OPTS --include-package=tkinterdnd2"
-          
-          if [ "${{ runner.os }}" == "Windows" ]; then
-            OPTS="$OPTS --windows-disable-console --output-filename=FFmpeg-GUI.exe"
-            [ -f "icona.ico" ] && OPTS="$OPTS --windows-icon-from-ico=icona.ico"
-          else
-            OPTS="$OPTS --output-filename=FFmpeg-GUI"
-          fi
-          
-          if [ "${{ runner.os }}" == "macOS" ]; then
-            OPTS="$OPTS --macos-create-app-bundle"
-            [ -f "icona.icns" ] && OPTS="$OPTS --macos-app-icon=icona.icns"
-          fi
-          
-          python -m nuitka $OPTS FFmpeg-GUI.py
+        if: needs.prepare.outputs.run_nuitka == 'true'
         shell: bash
+        run: |
+          OPTS=(
+            --onefile
+            --assume-yes-for-downloads
+            --output-dir=dist/nuitka
+            --remove-output
+            --enable-plugin=tk-inter
+            --include-package=customtkinter
+            --include-package=tkinterdnd2
+          )
+
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            OPTS+=(--windows-console-mode=disable --output-filename=FFmpeg-GUI.exe)
+            if [ -f "icona.ico" ]; then
+              OPTS+=(--windows-icon-from-ico=icona.ico)
+            fi
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            OPTS+=(--macos-create-app-bundle)
+            if [ -f "icona.icns" ]; then
+              OPTS+=(--macos-app-icon=icona.icns)
+            fi
+          else
+            OPTS+=(--output-filename=FFmpeg-GUI)
+          fi
+
+          python -m nuitka "${OPTS[@]}" FFmpeg-GUI.py
 
       # -----------------------
-      # COMPRESS & UPLOAD
+      # COMPRESS & PACKAGE
       # -----------------------
-      - name: Compress with UPX
-        if: inputs.use_upx_compression == true
-        run: |
-          if [ "${{ runner.os }}" == "Windows" ]; then
-            find dist -type f -name "*.exe" -exec upx --best --lzma "{}" \;
-          else
-            find dist -type f -executable ! -name "*.so" ! -name "*.dylib" -exec upx --best --lzma "{}" \;
-          fi
+      - name: Compress binaries with UPX
+        if: needs.prepare.outputs.use_upx == 'true' && runner.os != 'macOS'
         shell: bash
         continue-on-error: true
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            find dist -type f -name "*.exe" -exec upx --best --lzma "{}" \;
+          else
+            find dist -type f -executable -exec upx --best --lzma "{}" \;
+          fi
 
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@v7
+      - name: Package release assets
+        shell: bash
+        run: |
+          IS_RELEASE="${{ needs.prepare.outputs.is_release }}"
+          LABEL="${{ matrix.label }}"
+
+          package_tool() {
+            local tool="$1"
+            local dir="dist/$tool"
+            local suffix=""
+            if [ "$IS_RELEASE" != "true" ]; then
+              suffix="-$tool"
+            fi
+
+            if [ "${{ runner.os }}" = "Windows" ]; then
+              cp "$dir/FFmpeg-GUI.exe" "release_assets/FFmpeg-GUI-${LABEL}${suffix}.exe"
+            elif [ "${{ runner.os }}" = "macOS" ]; then
+              if [ -d "$dir/FFmpeg-GUI.app" ]; then
+                ditto -c -k --sequesterRsrc --keepParent "$dir/FFmpeg-GUI.app" "release_assets/FFmpeg-GUI-${LABEL}${suffix}.zip"
+              else
+                zip -j "release_assets/FFmpeg-GUI-${LABEL}${suffix}.zip" "$dir/FFmpeg-GUI"
+              fi
+            else
+              cp "$dir/FFmpeg-GUI" "release_assets/FFmpeg-GUI-${LABEL}${suffix}"
+            fi
+          }
+
+          if [ "${{ needs.prepare.outputs.run_nuitka }}" = "true" ]; then
+            package_tool "nuitka"
+          fi
+          if [ "${{ needs.prepare.outputs.run_pyinstaller }}" = "true" ]; then
+            package_tool "pyinstaller"
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: FFmpeg-GUI-${{ runner.os }}
-          path: dist/**/*
+          name: FFmpeg-GUI-${{ matrix.label }}
+          path: release_assets/*
           retention-days: 7
+
+  publish-release:
+    name: Attach Binaries to Release
+    needs: [prepare, build]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la artifacts/
+          gh release upload "${{ github.event.release.tag_name }}" artifacts/* --clobber
